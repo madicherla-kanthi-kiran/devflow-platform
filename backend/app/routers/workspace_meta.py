@@ -108,3 +108,44 @@ def org_calendar(
         if t.due_date:
             grouped[t.due_date].append({"id": t.id, "title": t.title, "status": t.status, "priority": t.priority})
     return {"days": [{"date": d, "tasks": items} for d, items in sorted(grouped.items())]}
+
+
+@router.get("/velocity")
+def org_velocity(
+    org_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    import json
+
+    assert_org_role(db, org_id, current_user.id, "viewer")
+    tasks = db.query(Task).filter(Task.org_id == org_id).all()
+    total_sub = 0
+    done_sub = 0
+    open_critical = 0
+    open_high = 0
+    for t in tasks:
+        try:
+            subs = json.loads(t.subtasks_json or "[]")
+        except json.JSONDecodeError:
+            subs = []
+        total_sub += len(subs)
+        done_sub += sum(1 for s in subs if isinstance(s, dict) and s.get("done"))
+        if t.status != "done":
+            if t.priority == "critical":
+                open_critical += 1
+            elif t.priority == "high":
+                open_high += 1
+
+    total = len(tasks)
+    done = sum(1 for t in tasks if t.status == "done")
+    return {
+        "total_tasks": total,
+        "done_tasks": done,
+        "task_completion_pct": round((done / total) * 100.0, 1) if total else 0.0,
+        "total_subtasks": total_sub,
+        "completed_subtasks": done_sub,
+        "subtask_completion_pct": round((done_sub / total_sub) * 100.0, 1) if total_sub else 0.0,
+        "open_critical": open_critical,
+        "open_high": open_high,
+    }

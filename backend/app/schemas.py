@@ -64,6 +64,12 @@ class MemberOut(BaseModel):
     created_at: datetime
 
 
+class SubtaskItem(StrictSchema):
+    id: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=160)
+    done: bool = False
+
+
 class TaskCreate(StrictSchema):
     title: str = Field(min_length=2, max_length=200)
     description: str = Field(default="", max_length=4000)
@@ -72,6 +78,7 @@ class TaskCreate(StrictSchema):
     assignee_id: int | None = None
     due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     labels: list[str] = Field(default_factory=list, max_length=8)
+    subtasks: list[SubtaskItem] = Field(default_factory=list, max_length=20)
 
 
 class TaskUpdate(StrictSchema):
@@ -83,6 +90,7 @@ class TaskUpdate(StrictSchema):
     assignee_id: int | None = None
     due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     labels: list[str] | None = Field(default=None, max_length=8)
+    subtasks: list[SubtaskItem] | None = Field(default=None, max_length=20)
 
 
 class TaskOut(BaseModel):
@@ -97,6 +105,7 @@ class TaskOut(BaseModel):
     position: int
     due_date: str | None
     labels: list[str]
+    subtasks: list[dict]
     comment_count: int
     created_at: datetime
     updated_at: datetime

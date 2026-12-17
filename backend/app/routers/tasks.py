@@ -20,6 +20,10 @@ def _serialize_task(t: Task) -> TaskOut:
         labels = json.loads(t.labels_json or "[]")
     except json.JSONDecodeError:
         labels = []
+    try:
+        subtasks = json.loads(t.subtasks_json or "[]")
+    except json.JSONDecodeError:
+        subtasks = []
     return TaskOut(
         id=t.id,
         org_id=t.org_id,
@@ -32,6 +36,7 @@ def _serialize_task(t: Task) -> TaskOut:
         position=t.position,
         due_date=t.due_date,
         labels=labels,
+        subtasks=subtasks,
         comment_count=len(t.comments),
         created_at=t.created_at,
         updated_at=t.updated_at,
@@ -89,6 +94,7 @@ async def create_task(
         position=max_pos,
         due_date=payload.due_date,
         labels_json=json.dumps(payload.labels),
+        subtasks_json=json.dumps([s.model_dump() for s in payload.subtasks]),
     )
     db.add(task)
     db.flush()
@@ -144,6 +150,8 @@ async def update_task(
             setattr(task, field, updates[field])
     if "labels" in updates and updates["labels"] is not None:
         task.labels_json = json.dumps(updates["labels"])
+    if "subtasks" in updates and updates["subtasks"] is not None:
+        task.subtasks_json = json.dumps(updates["subtasks"])
 
     action = "task_moved" if payload.status and payload.status != prev_status else "task_updated"
     detail = (

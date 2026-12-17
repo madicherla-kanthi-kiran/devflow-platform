@@ -19,6 +19,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest -v
+      - run: python ../scripts/benchmark_ws.py
 
   frontend-build:
     runs-on: ubuntu-latest

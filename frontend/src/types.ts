@@ -26,6 +26,12 @@ export interface Member {
   created_at: string;
 }
 
+export interface SubtaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
 export interface TaskItem {
   id: number;
   org_id: number;
@@ -38,6 +44,7 @@ export interface TaskItem {
   position: number;
   due_date: string | null;
   labels: string[];
+  subtasks: SubtaskItem[];
   comment_count: number;
   created_at: string;
   updated_at: string;

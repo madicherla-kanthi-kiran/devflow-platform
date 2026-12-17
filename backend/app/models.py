@@ -61,6 +61,7 @@ class Task(Base):
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     due_date: Mapped[str | None] = mapped_column(String(20), nullable=True)
     labels_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    subtasks_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 

@@ -58,7 +58,21 @@ export function App() {
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [commentBody, setCommentBody] = useState("");
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdFilter, setCmdFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -301,6 +315,9 @@ export function App() {
           >
             Seed Sprint
           </button>
+          <button type="button" className="btn" onClick={() => setCmdOpen(true)}>
+            Search (Ctrl+K)
+          </button>
           <button type="button" className="btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
             {theme === "dark" ? "Light" : "Dark"}
           </button>
@@ -535,6 +552,56 @@ export function App() {
               Status: {selectedTask.status} · Priority: {selectedTask.priority} · Due:{" "}
               {selectedTask.due_date ?? "Unscheduled"}
             </p>
+            <h4>Subtasks ({selectedTask.subtasks.filter((s) => s.done).length}/{selectedTask.subtasks.length})</h4>
+            {selectedTask.subtasks.map((sub) => (
+              <label key={sub.id} className="task-card row-gap" style={{ cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={sub.done}
+                  onChange={async () => {
+                    if (!token || !activeOrgId) return;
+                    const updatedSubs = selectedTask.subtasks.map((s) =>
+                      s.id === sub.id ? { ...s, done: !s.done } : s
+                    );
+                    const updated = await api.updateTask(token, activeOrgId, selectedTask.id, {
+                      subtasks: updatedSubs,
+                    });
+                    setSelectedTask(updated);
+                    await refreshOrgData();
+                  }}
+                />
+                <span style={{ textDecoration: sub.done ? "line-through" : "none" }}>{sub.title}</span>
+              </label>
+            ))}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!token || !activeOrgId || !newSubtaskTitle.trim()) return;
+                const updatedSubs = [
+                  ...selectedTask.subtasks,
+                  { id: `sub-${Date.now()}`, title: newSubtaskTitle.trim(), done: false },
+                ];
+                const updated = await api.updateTask(token, activeOrgId, selectedTask.id, {
+                  subtasks: updatedSubs,
+                });
+                setSelectedTask(updated);
+                setNewSubtaskTitle("");
+                await refreshOrgData();
+              }}
+              className="row-gap"
+              style={{ marginTop: 8, marginBottom: 14 }}
+            >
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                placeholder="Add engineering checklist step..."
+                value={newSubtaskTitle}
+                onChange={(e) => setNewSubtaskTitle(e.target.value)}
+              />
+              <button type="submit" className="btn">
+                + Step
+              </button>
+            </form>
             <h4>Comments ({comments.length})</h4>
             {comments.map((c) => (
               <div key={c.id} className="task-card">
@@ -555,6 +622,45 @@ export function App() {
                 Post Comment
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {cmdOpen && (
+        <div className="modal-backdrop" onClick={() => setCmdOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="row-gap" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+              <strong>Quick Switcher (Ctrl+K)</strong>
+              <button type="button" className="btn" onClick={() => setCmdOpen(false)}>
+                Esc
+              </button>
+            </div>
+            <input
+              className="input"
+              style={{ width: "100%", marginBottom: 10 }}
+              autoFocus
+              placeholder="Jump to Kanban card..."
+              value={cmdFilter}
+              onChange={(e) => setCmdFilter(e.target.value)}
+            />
+            {tasks
+              .filter((t) => t.title.toLowerCase().includes(cmdFilter.toLowerCase()))
+              .slice(0, 8)
+              .map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="task-card"
+                  style={{ width: "100%", textAlign: "left" }}
+                  onClick={() => {
+                    setCmdOpen(false);
+                    setTab("board");
+                    void openTaskModal(t);
+                  }}
+                >
+                  <strong>{t.title}</strong> · <span className="badge">{t.status}</span>
+                </button>
+              ))}
           </div>
         </div>
       )}
