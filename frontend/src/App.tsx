@@ -25,7 +25,13 @@ const COLUMNS: Array<{ id: TaskStatus; label: string }> = [
 ];
 
 export function App() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try {
+      return localStorage.getItem("devflow_theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("devflow_token"));
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -76,6 +82,11 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("devflow_theme", theme);
+    } catch {
+      // Ignore storage failures
+    }
   }, [theme]);
 
   useEffect(() => {
