@@ -261,3 +261,45 @@ textarea {
   color: var(--muted);
   font-size: 13px;
 }
+
+@keyframes devflowFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel,
+.kpi-card,
+.task-card,
+.modal-card {
+  animation: devflowFadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.task-card,
+.kpi-card {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.task-card:hover,
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .kpi-card,
+  .task-card,
+  .modal-card {
+    animation: none;
+  }
+  .task-card,
+  .kpi-card {
+    transition: none;
+  }
+}
