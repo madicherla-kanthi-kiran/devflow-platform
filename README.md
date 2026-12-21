@@ -20,9 +20,31 @@ Organization-scoped engineering delivery platform combining a **FastAPI REST + S
 - [ADR-001: Organization-Scoped Starlette WebSocket Pub/Sub Hub](docs/adr/001-org-scoped-ws-pub-sub.md)
 - [Security Policy](SECURITY.md)
 
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React Kanban UI] -->|REST| API[FastAPI]
+    UI <-->|WebSocket rooms| WS[Org-scoped WS hub]
+    API --> Auth[PBKDF2 + JWT RBAC]
+    API --> DB[(SQLAlchemy: SQLite WAL / PostgreSQL)]
+    API -->|task / comment events| WS
+    WS -->|presence + deltas| UI
+```
+
 ## Quick Start & Verification
 ```bash
 cd backend && pip install -r requirements.txt && pytest -v
 python scripts/benchmark_ws.py
 cd frontend && npm install && npm run build
+```
+
+## Repository layout
+
+```text
+backend/    FastAPI REST + WebSocket hub, auth/RBAC + pytest suite
+frontend/   React 18 + TypeScript Kanban UI (Vite)
+scripts/    WebSocket benchmark
+deploy/     nginx configuration
+docs/       architecture overview and ADRs
 ```
