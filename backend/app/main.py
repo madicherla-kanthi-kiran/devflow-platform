@@ -1,13 +1,14 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import init_db
+from app.flow_router import router as flow_router
 from app.routers import auth, orgs, tasks, workspace_meta, ws
-from app.security import client_identifier, rate_limiter
+from app.security import client_identifier, get_current_user, rate_limiter
 
 
 @asynccontextmanager
@@ -65,6 +66,9 @@ def create_app() -> FastAPI:
     app.include_router(orgs.router)
     app.include_router(tasks.router)
     app.include_router(workspace_meta.router)
+    # Stateless scheduling/forecast endpoints; authenticated like the
+    # rest of the board API so the compute surface is not public.
+    app.include_router(flow_router, dependencies=[Depends(get_current_user)])
     app.include_router(ws.router)
     return app
 
